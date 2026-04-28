@@ -164,6 +164,32 @@ class Score:
         screen.blit(self.img, self.rct)
 
 
+class Explosion:
+    """
+    爆発エフェクトに関するクラス
+    """
+    def __init__(self, obj_rct: pg.Rect):
+        """
+        爆発画像を生成し、位置と表示時間を設定する
+        引数 obj_rct：爆弾のRect
+        """
+        img = pg.image.load("fig/explosion.gif")
+        self.imgs = [img, pg.transform.flip(img, True, True)]
+        self.rct = img.get_rect()
+        self.rct.center = obj_rct.center
+        self.life = 10
+
+    def update(self, screen: pg.Surface):
+        """
+        爆発経過時間を減算し、正なら画像を交互に切り替えて表示する
+        引数 screen：画面Surface
+        """
+        self.life -= 1
+        img_idx = self.life % 2
+        if self.life > 0:
+            screen.blit(self.imgs[img_idx], self.rct)
+
+
 def main():
     pg.display.set_caption("たたかえ！こうかとん")
     screen = pg.display.set_mode((WIDTH, HEIGHT))    
@@ -177,6 +203,7 @@ def main():
 
     score = Score()
     beams = []
+    exps = []
 
     beam = None  # ゲーム初期化時にはビームは存在しない
     clock = pg.time.Clock()
@@ -205,6 +232,7 @@ def main():
             for i, bomb in enumerate(bombs):
                 if beam is not None and bomb is not None:
                     if beam.rct.colliderect(bomb.rct):  # 練習2 : 爆弾とビームの衝突判定
+                        exps.append(Explosion(bomb.rct))
                         beams[j] = None
                         bombs[i] = None
                         bird.change_img(6, screen)  # 練習3 : こうかとん喜びエフェクト
@@ -212,11 +240,14 @@ def main():
                         pg.display.update()
                         # time.sleep(1)
         
+        exps = [exp for exp in exps if exp.life > 0]
         beams = [beam for beam in beams if beam is not None]
         bombs = [bomb for bomb in bombs if bomb is not None]
 
         key_lst = pg.key.get_pressed()
         bird.update(key_lst, screen)
+        for exp in exps:
+            exp.update(screen)
         for beam in beams:
             beam.update(screen)
         for bomb in bombs:
